@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic-Tac-Toe | By Brownson Success</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{background:#020617;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+header{text-align:center;margin:20px 0 10px}
+header h1{font-size:clamp(32px,7vw,52px);letter-spacing:-1px} header h1 span{color:#0ea5e9}
+header p{color:#94a3b8;margin-top:6px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0}
+.mode-btn{padding:11px 18px;border-radius:999px;border:1px solid #1e293b;background:#0f172a;color:#fff;font-weight:700;cursor:pointer}
+.mode-btn.active{background:#0ea5e9;border-color:#0ea5e9}
+select{padding:11px;border-radius:999px;background:#0f172a;color:#fff;border:1px solid #1e293b;font-weight:700}
+.scoreboard{display:flex;gap:12px;margin:10px 0 18px;flex-wrap:wrap;justify-content:center}
+.score{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:12px 18px;text-align:center;min-width:100px}
+.score b{display:block;font-size:24px}.score small{color:#94a3b8}
+.score.x b{color:#0ea5e9}.score.o b{color:#f472b6}.score.d b{color:#facc15}
+#status{font-size:20px;font-weight:800;margin:6px 0 14px;min-height:28px;text-align:center}
+#status.win{color:#22c55e}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,380px)}
+.cell{aspect-ratio:1;background:#0f172a;border:2px solid #1e293b;border-radius:18px;font-size:54px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.cell:hover{border-color:#0ea5e9;transform:scale(1.03)}
+.cell.x{color:#0ea5e9}.cell.o{color:#f472b6}
+.cell.winner{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}
+.cell:disabled{cursor:default}
+.actions{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap;justify-content:center}
+.btn{padding:13px 24px;border-radius:999px;border:none;font-weight:800;cursor:pointer}
+.btn-primary{background:#0ea5e9;color:#fff}.btn-ghost{background:#1e293b;color:#fff}
+footer{margin-top:auto;padding:20px 0 10px;color:#64748b;font-size:13px;text-align:center}
+@media(max-width:400px){.cell{font-size:44px}}
+</style>
+</head>
+<body>
+<header><h1>Tic <span>Tac</span> Toe</h1><p>Play against your friend or beat the AI. Get 3 in a row!</p></header>
+
+<div class="controls">
+  <button class="mode-btn active" id="btn2P">👥 2 Players</button>
+  <button class="mode-btn" id="btnAI">🤖 Vs AI</button>
+  <select id="difficulty"><option value="easy">AI: Easy</option><option value="hard">AI: Hard (Unbeatable)</option></select>
+</div>
+
+<div class="scoreboard">
+  <div class="score x"><small>Player X</small><b id="scoreX">0</b></div>
+  <div class="score d"><small>Draws</small><b id="scoreD">0</b></div>
+  <div class="score o"><small>Player O / AI</small><b id="scoreO">0</b></div>
+</div>
+
+<div id="status">Player X's Turn — X</div>
+<div class="board" id="board"></div>
+
+<div class="actions">
+  <button class="btn btn-primary" id="restart">↻ Restart Round</button>
+  <button class="btn btn-ghost" id="resetScore">Reset Scores</button>
+</div>
+
+<footer>© 2026 Tic-Tac-Toe by Brownson Success • HTML • CSS • JavaScript • Minimax AI</footer>
+
+<script>
+const boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
+const scoreXEl=document.getElementById('scoreX'),scoreOEl=document.getElementById('scoreO'),scoreDEl=document.getElementById('scoreD');
+let board=['','','','','','','','',''],current='X',gameOver=false,mode='2P',scores={X:0,O:0,D:0};
+const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+function render(){
+  boardEl.innerHTML='';
+  board.forEach((v,i)=>{
+    const b=document.createElement('button');
+    b.className='cell'+(v? ' '+v.toLowerCase():''); b.textContent=v; b.disabled=!!v||gameOver;
+    b.onclick=()=>play(i); boardEl.appendChild(b);
+  });
+  updateScores();
+}
+function checkWin(b){for(let w of wins){if(b[w[0]]&&b[w[0]]===b[w[1]]&&b[w[1]]===b[w[2]]) return w;} return null;}
+function isDraw(b){return b.every(c=>c!=='');}
+function play(i){
+  if(board[i]||gameOver) return;
+  board[i]=current;
+  const w=checkWin(board);
+  if(w){gameOver=true;scores[current]++;highlight(w);statusEl.textContent=`🎉 Player ${current} Wins!`;statusEl.className='win';render();return;}
+  if(isDraw(board)){gameOver=true;scores.D++;statusEl.textContent="🤝 It's a Draw!";render();return;}
+  current=current==='X'?'O':'X';
+  statusEl.textContent = mode==='AI' && current==='O' ? "AI is thinking..." : `Player ${current}'s Turn — ${current}`;
+  render();
+  if(mode==='AI' && current==='O' && !gameOver) setTimeout(aiMove,400);
+}
+function aiMove(){
+  let idx;
+  if(document.getElementById('difficulty').value==='easy'){
+    const empty=board.map((v,i)=>v==='' ? i : null).filter(v=>v!==null);
+    idx=empty[Math.floor(Math.random()*empty.length)];
+  } else { idx=bestMove(); }
+  play(idx);
+}
+function bestMove(){
+  let bestScore=-Infinity,move=0;
+  for(let i=0;i<9;i++){ if(board[i]===''){ board[i]='O'; let s=minimax(board,false); board[i]=''; if(s>bestScore){bestScore=s;move=i;} } }
+  return move;
+}
+function minimax(b,isMax){
+  const w=checkWin(b); if(w) return w[0]===undefined?0: (b[w[0]]==='O'?10:-10);
+  if(isDraw(b)) return 0;
+  if(isMax){let best=-Infinity; for(let i=0;i<9;i++){ if(b[i]===''){b[i]='O';best=Math.max(best,minimax(b,false));b[i]='';}} return best;}
+  else{let best=Infinity; for(let i=0;i<9;i++){ if(b[i]===''){b[i]='X';best=Math.min(best,minimax(b,true));b[i]='';}} return best;}
+}
+function highlight(w){[...boardEl.children].forEach((c,i)=>{if(w.includes(i)) c.classList.add('winner');});}
+function updateScores(){scoreXEl.textContent=scores.X;scoreOEl.textContent=scores.O;scoreDEl.textContent=scores.D;}
+document.getElementById('restart').onclick=()=>{board=['','','','','','','','',''];current='X';gameOver=false;statusEl.textContent="Player X's Turn — X";statusEl.className='';render();};
+document.getElementById('resetScore').onclick=()=>{scores={X:0,O:0,D:0};document.getElementById('restart').click();};
+document.getElementById('btn2P').onclick=(e)=>{mode='2P';document.getElementById('btn2P').classList.add('active');document.getElementById('btnAI').classList.remove('active');document.getElementById('restart').click();};
+document.getElementById('btnAI').onclick=(e)=>{mode='AI';document.getElementById('btnAI').classList.add('active');document.getElementById('btn2P').classList.remove('active');document.getElementById('restart').click();};
+render();
+</script>
+</body>
+</html>
